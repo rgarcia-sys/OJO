@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="XQUENDA">
+<meta name="application-name" content="XQUENDA">
+<meta name="theme-color" content="#0A1628">
+<meta name="description" content="Monitor de presión arterial - múltiples pacientes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-152.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>XQUENDA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-annotation/3.0.1/chartjs-plugin-annotation.min.js"></script>
+<style>
+/* ══════════════════════════════════════════
+   XQUENDA — Design System
+══════════════════════════════════════════ */
+:root {
+  --bg:       #0A1628;
+  --bg2:      #0F1E38;
+  --bg3:      #162444;
+  --jade:     #00C9A7;
+  --jade-d:   #009E85;
+  --jade-gl:  rgba(0,201,167,0.12);
+  --gold:     #F5C542;
+  --red:      #FF5252;
+  --orange:   #FF8C42;
+  --text:     #E8EDF5;
+  --text2:    #8899BB;
+  --text3:    #3D5275;
+  --bdr:      rgba(0,201,167,0.14);
+  --card:     rgba(15,30,56,0.92);
+  --r:        16px;
+  --rsm:      10px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box; margin: 0; padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+html { height: 100%; overflow: hidden; }
+
+body {
+  height: 100%; overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Fondo animado */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 45% at 85% 5%,  rgba(0,201,167,0.09) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 55% at 5%  95%,  rgba(245,197,66,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 40% at 50% 50%,  rgba(0,201,167,0.03) 0%, transparent 70%);
+}
+body::after {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    repeating-linear-gradient(0deg,   rgba(0,201,167,0.025) 0, transparent 1px, transparent 36px),
+    repeating-linear-gradient(90deg,  rgba(0,201,167,0.025) 0, transparent 1px, transparent 36px);
+}
+
+/* ── LAYOUT ── */
+#app {
+  position: relative; z-index: 1;
+  height: 100dvh;
+  display: flex; flex-direction: column;
+  max-width: 430px; margin: 0 auto;
+}
+
+/* ── STATUS BAR SPACE ── */
+.status-space {
+  height: calc(var(--safe-top) + 4px);
+  flex-shrink: 0;
+  background: var(--bg);
+}
+
+/* ── HEADER ── */
+header {
+  flex-shrink: 0;
+  padding: 10px 18px 0;
+  background: rgba(10,22,40,0.8);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--bdr);
+}
+.header-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 10px;
+}
+.logo {
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: 20px; letter-spacing: 0.14em; color: var(--jade);
+  text-shadow: 0 0 24px rgba(0,201,167,0.35);
+  user-select: none;
+}
+.logo em { color: var(--text); font-style: normal; }
+
+.pat-chip {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--bg3); border: 1px solid var(--bdr);
+  padding: 6px 10px 6px 8px; border-radius: 24px;
+  cursor: pointer; transition: background .15s;
+  max-width: 180px;
+}
+.pat-chip:active { background: var(--bg2); }
+.pc-av {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--jade-d), var(--jade));
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: 9px; color: var(--bg); flex-shrink: 0;
+}
+.pc-name {
+  font-size: 12px; font-weight: 500; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pc-arr { color: var(--text2); font-size: 9px; flex-shrink: 0; }
+
+/* ── TABS ── */
+.tabs {
+  display: flex; gap: 2px; padding: 0 4px 0;
+  overflow-x: auto; scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: 1; min-width: 64px;
+  background: transparent; border: none;
+  color: var(--text2); font-family: 'DM Sans', sans-serif;
+  font-size: 10px; font-weight: 500;
+  padding: 8px 4px 10px;
+  cursor: pointer; transition: color .2s;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  letter-spacing: 0.04em; border-bottom: 2px solid transparent;
+  -webkit-user-select: none; user-select: none;
+}
+.tab.active { color: var(--jade); border-bottom-color: var(--jade); }
+.tab-ic { font-size: 19px; line-height: 1; }
+
+/* ── CONTENT ── */
+.content {
+  flex: 1; overflow-y: auto; overflow-x: hidden;
+  padding: 14px 14px calc(var(--safe-bot) + 14px);
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+.content::-webkit-scrollbar { display: none; }
+
+/* ── SECTIONS ── */
+.sec { display: none; }
+.sec.active { display: block; animation: fadeUp .22s ease; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── CARDS ── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--bdr);
+  border-radius: var(--r);
+  padding: 15px;
+  margin-bottom: 12px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.card-title {
+  font-family: 'Syne', sans-serif; font-weight: 700;
+  font-size: 10px; letter-spacing: 0.11em; text-transform: uppercase;
+  color: var(--jade); margin-bottom: 12px;
+  display: flex; align-items: center; gap: 6px;
+}
+.card-title::before {
+  content: ''; display: block;
+  width: 3px; height: 11px;
+  background: var(--jade); border-radius: 2px; flex-shrink: 0;
+}
+
+/* ── METRICS GRID ── */
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.metric {
+  background: var(--card); border: 1px solid var(--bdr);
+  border-radius: var(--r); padding: 13px 11px;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+}
+.m-val {
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: 24px; line-height: 1; color: var(--text);
+}
+.m-unit { font-size: 10px; color: var(--text2); font-weight: 400; }
+.m-lbl {
+  font-size: 9px; color: var(--text3); margin-top: 4px;
+  letter-spacing: 0.07em; text-transform: uppercase;
+}
+.m-badge {
+  display: inline-block; font-size: 9px; font-weight: 700;
+  padding: 2px 8px; border-radius: 10px; margin-top: 5px;
+  letter-spacing: 0.04em;
+}
+.b-ok   { background: rgba(0,201,167,0.14); color: var(--jade); }
+.b-warn { background: rgba(245,197,66,0.14); color: var(--gold); }
+.b-hi   { background: rgba(255,82,82,0.14);  color: var(--red); }
+
+/* ── FORM ── */
+.frow  { display: grid; gap: 9px; margin-bottom: 9px; }
+.frow2 { grid-template-columns: 1fr 1fr; }
+.frow3 { grid-template-columns: 1fr 1fr 1fr; }
+.frow1 { grid-template-columns: 1fr; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label {
+  font-size: 10px; font-weight: 600; color: var(--text2);
+  letter-spacing: 0.07em; text-transform: uppercase;
+}
+.field input, .field select {
+  background: var(--bg3); border: 1px solid var(--text3);
+  border-radius: var(--rsm); padding: 12px 13px;
+  color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px;
+  outline: none; transition: border .15s, box-shadow .15s;
+  -webkit-appearance: none; appearance: none; width: 100%;
+}
+.field input:focus, .field select:focus {
+  border-color: var(--jade);
+  box-shadow: 0 0 0 3px var(--jade-gl);
+}
+.field select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 11 11'%3E%3Cpath fill='%238899BB' d='M5.5 7.5l-4-5h8z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+  padding-right: 30px;
+}
+
+/* ── CLS LIVE ── */
+.cls-live {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 13px; border-radius: var(--rsm);
+  border: 1px solid var(--text3); background: transparent;
+  transition: all .3s; min-height: 46px; margin-top: 8px;
+}
+.cls-live.normal { background: rgba(0,201,167,0.08); border-color: rgba(0,201,167,0.35); }
+.cls-live.elev   { background: rgba(245,197,66,0.08); border-color: rgba(245,197,66,0.35); }
+.cls-live.ha1    { background: rgba(255,140,66,0.08); border-color: rgba(255,140,66,0.35); }
+.cls-live.ha2    { background: rgba(255,82,82,0.10);  border-color: rgba(255,82,82,0.35); }
+.cls-live.crisis { background: rgba(198,40,40,0.12);  border-color: rgba(198,40,40,0.45); }
+.cls-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.cls-label { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; }
+.cls-hint  { font-size: 11px; color: var(--text2); }
+
+/* ── BUTTONS ── */
+.btn {
+  border: none; border-radius: var(--rsm);
+  padding: 14px 18px;
+  font-family: 'Syne', sans-serif; font-weight: 700;
+  font-size: 13px; letter-spacing: 0.06em;
+  cursor: pointer; transition: all .14s;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  width: 100%; -webkit-user-select: none; user-select: none;
+}
+.btn:active { transform: scale(0.97); }
+.btn-jade   { background: var(--jade); color: var(--bg); }
+.btn-jade:active { background: var(--jade-d); }
+.btn-out    { background: transparent; border: 1.5px solid var(--jade); color: var(--jade); }
+.btn-out:active { background: var(--jade-gl); }
+.btn-red    { background: rgba(255,82,82,0.12); border: 1px solid rgba(255,82,82,0.4); color: var(--red); }
+.btn-sm     { padding: 9px 14px; font-size: 11px; width: auto; }
+.btn-row    { display: flex; gap: 9px; margin-top: 12px; }
+
+/* ── HISTORY ── */
+.hist-item {
+  display: flex; align-items: center; gap: 11px;
+  padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.hist-item:last-child { border-bottom: none; }
+.hist-badge {
+  width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700; font-family: 'Syne', sans-serif; line-height: 1.2;
+  text-align: center;
+}
+.hb-normal { background: rgba(0,201,167,0.14); color: var(--jade); }
+.hb-elev   { background: rgba(245,197,66,0.14); color: var(--gold); }
+.hb-ha1    { background: rgba(255,140,66,0.14); color: var(--orange); }
+.hb-ha2    { background: rgba(255,82,82,0.14);  color: var(--red); }
+.hb-crisis { background: rgba(198,40,40,0.18); color: var(--red); border: 1px solid rgba(255,82,82,0.4); }
+.hist-body { flex: 1; min-width: 0; }
+.hist-val  { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 18px; color: var(--text); }
+.hist-sub  { font-size: 10px; color: var(--text2); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hist-meta { text-align: right; flex-shrink: 0; }
+.hist-date { font-size: 11px; color: var(--text2); }
+.hist-time { font-size: 10px; color: var(--text3); margin-top: 2px; }
+.hist-del  { background: none; border: none; color: var(--text3); font-size: 17px; cursor: pointer; padding: 6px; flex-shrink: 0; }
+
+/* ── PATIENT LIST ── */
+.pat-item {
+  display: flex; align-items: center; gap: 11px;
+  padding: 11px 12px; border-radius: var(--rsm);
+  background: var(--bg3); border: 1px solid var(--bdr);
+  margin-bottom: 8px; cursor: pointer; transition: all .15s;
+}
+.pat-item:active  { background: var(--bg2); }
+.pat-item.cur-pat { border-color: var(--jade); background: var(--jade-gl); }
+.pat-av {
+  width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--jade-d), var(--jade));
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 14px; color: var(--bg);
+}
+.pat-info { flex: 1; min-width: 0; }
+.pat-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; color: var(--text); }
+.pat-sub  { font-size: 10px; color: var(--text2); margin-top: 2px; }
+.pat-cnt  { background: var(--jade-gl); color: var(--jade); font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 10px; flex-shrink: 0; }
+
+/* ── IMPORT ZONE ── */
+.import-zone {
+  border: 2px dashed var(--jade-d); border-radius: var(--r);
+  padding: 24px 16px; text-align: center;
+  cursor: pointer; transition: background .2s;
+  -webkit-user-select: none; user-select: none;
+}
+.import-zone:active { background: var(--jade-gl); }
+.iz-icon  { font-size: 32px; margin-bottom: 8px; }
+.iz-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; color: var(--jade); margin-bottom: 3px; }
+.iz-sub   { font-size: 11px; color: var(--text2); }
+#file-inp { display: none; }
+
+/* ── INSTALL BANNER ── */
+#install-banner {
+  display: none; align-items: center; gap: 10px;
+  background: linear-gradient(90deg, rgba(0,201,167,0.15), rgba(0,201,167,0.05));
+  border: 1px solid rgba(0,201,167,0.3); border-radius: var(--rsm);
+  padding: 11px 13px; margin-bottom: 12px; cursor: pointer;
+}
+#install-banner.visible { display: flex; }
+.ib-icon { font-size: 26px; flex-shrink: 0; }
+.ib-text { flex: 1; }
+.ib-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; color: var(--jade); }
+.ib-sub   { font-size: 11px; color: var(--text2); margin-top: 1px; }
+.ib-btn   { background: var(--jade); color: var(--bg); font-family: 'Syne', sans-serif; font-weight: 700; font-size: 11px; padding: 7px 13px; border-radius: 8px; border: none; cursor: pointer; flex-shrink: 0; white-space: nowrap; }
+
+/* ── OVERLAY / BOTTOM SHEET ── */
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.65); z-index: 200;
+  backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  align-items: flex-end; justify-content: center;
+}
+.overlay.show { display: flex; }
+.sheet {
+  background: var(--bg2);
+  border-radius: 22px 22px 0 0;
+  border-top: 1px solid var(--bdr);
+  padding: 18px 18px calc(var(--safe-bot) + 20px);
+  width: 100%; max-width: 430px;
+  max-height: 88dvh; overflow-y: auto;
+  animation: slideUp .24s cubic-bezier(0.34,1.56,0.64,1);
+}
+.sheet::-webkit-scrollbar { display: none; }
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+.sh-handle {
+  width: 38px; height: 4px; background: var(--text3);
+  border-radius: 2px; margin: 0 auto 16px;
+}
+.sh-title {
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: 18px; color: var(--text); margin-bottom: 16px;
+}
+
+/* ── TOAST ── */
+#toast {
+  position: fixed; bottom: calc(var(--safe-bot) + 16px);
+  left: 50%; transform: translateX(-50%) translateY(12px);
+  background: var(--jade); color: var(--bg);
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px;
+  padding: 11px 22px; border-radius: 30px;
+  z-index: 400; opacity: 0; transition: all .28s;
+  pointer-events: none; white-space: nowrap;
+  max-width: 90vw; text-align: center;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+#toast.err  { background: var(--red); color: white; }
+
+/* ── CHART WRAPPERS ── */
+.cw  { position: relative; width: 100%; height: 210px; margin-bottom: 4px; }
+.cws { position: relative; width: 100%; height: 175px; }
+
+/* ── MISC ── */
+.legend { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
+.legend span { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--text2); }
+.lsq { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex-shrink: 0; }
+.empty { text-align: center; padding: 38px 20px; color: var(--text3); }
+.empty-ic { font-size: 40px; margin-bottom: 10px; opacity: 0.5; }
+.empty p  { font-size: 12px; line-height: 1.6; }
+.sec-hd   { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.sec-ttl  { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 20px; color: var(--text); }
+.sec-cnt  { font-size: 10px; color: var(--text2); background: var(--bg3); padding: 4px 10px; border-radius: 10px; }
+.ref-bar  { background: var(--bg3); border: 1px solid var(--bdr); border-radius: var(--rsm); padding: 10px 13px; font-size: 10px; color: var(--text2); line-height: 1.8; margin-top: 10px; }
+.ref-bar b { color: var(--jade); }
+@keyframes pulse-glow { 0%,100%{box-shadow:0 0 0 0 rgba(0,201,167,0.4)} 50%{box-shadow:0 0 0 10px rgba(0,201,167,0)} }
+.pulse-btn { animation: pulse-glow 2s infinite; }
+
+/* ── WELCOME ── */
+.welcome-art { text-align: center; padding: 26px 0 18px; }
+.wl-logo {
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: 46px; letter-spacing: 0.14em; color: var(--jade);
+  text-shadow: 0 0 40px rgba(0,201,167,0.45); line-height: 1;
+}
+.wl-sub { font-size: 11px; color: var(--text2); letter-spacing: 0.22em; text-transform: uppercase; margin-top: 5px; }
+
+/* ── PROFILE CARD ── */
+.profile-card {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px; background: var(--card); border: 1px solid var(--bdr);
+  border-radius: var(--r); margin-bottom: 12px;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+}
+.pc-big-av {
+  width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--jade-d), var(--jade));
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; color: var(--bg);
+}
+.pc-big-info { flex: 1; min-width: 0; }
+.pc-big-name { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 16px; color: var(--text); }
+.pc-big-sub  { font-size: 11px; color: var(--text2); margin-top: 3px; }
+.pc-big-obs  { font-size: 10px; color: var(--text3); margin-top: 2px; }
+.pc-big-cnt  { text-align: right; flex-shrink: 0; }
+.pc-big-n    { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 24px; color: var(--jade); }
+.pc-big-nl   { font-size: 9px; color: var(--text2); }
+
+/* ── LAST READING ── */
+.last-card {
+  display: flex; align-items: center; gap: 14px;
+}
+.last-badge {
+  width: 56px; height: 56px; border-radius: 14px; flex-shrink: 0;
+  background: rgba(0,201,167,0.1); border: 1px solid rgba(0,201,167,0.25);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+}
+.last-badge-lbl { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 9px; }
+.last-badge-dot { width: 7px; height: 7px; border-radius: 50%; }
+.last-val  { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 26px; color: var(--text); line-height: 1; }
+.last-unit { font-size: 12px; color: var(--text2); font-weight: 400; }
+.last-sub  { font-size: 11px; color: var(--text2); margin-top: 3px; }
+.last-sub2 { font-size: 10px; color: var(--text3); margin-top: 1px; }
+
+/* ── iOS INSTALL HINT ── */
+#ios-hint {
+  display: none; position: fixed; bottom: calc(var(--safe-bot) + 12px);
+  left: 50%; transform: translateX(-50%);
+  background: var(--bg2); border: 1px solid var(--bdr);
+  border-radius: 16px; padding: 14px 18px;
+  font-size: 12px; color: var(--text2); text-align: center;
+  z-index: 300; max-width: 340px; line-height: 1.5;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  animation: fadeUp .3s ease;
+}
+#ios-hint b { color: var(--jade); font-family: 'Syne', sans-serif; }
+#ios-close { position: absolute; top: 8px; right: 12px; background: none; border: none; color: var(--text2); font-size: 16px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="status-space"></div>
+
+  <!-- ── HEADER ── -->
+  <header>
+    <div class="header-row">
+      <div class="logo">XQ<em>UENDA</em></div>
+      <div class="pat-chip" id="pat-chip" onclick="openSh('sh-pats')">
+        <div class="pc-av" id="pc-av">?</div>
+        <div class="pc-name" id="pc-name">Paciente</div>
+        <div class="pc-arr">▾</div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="goTab('inicio',this)"><span class="tab-ic">🏠</span>Inicio</button>
+      <button class="tab" onclick="goTab('registrar',this)"><span class="tab-ic">➕</span>Registrar</button>
+      <button class="tab" onclick="goTab('historial',this)"><span class="tab-ic">📋</span>Historial</button>
+      <button class="tab" onclick="goTab('graficas',this)"><span class="tab-ic">📊</span>Gráficas</button>
+      <button class="tab" onclick="goTab('ajustes',this)"><span class="tab-ic">⚙️</span>Ajustes</button>
+    </div>
+  </header>
+
+  <!-- ── CONTENT ── -->
+  <div class="content">
+
+    <!-- INICIO -->
+    <div id="sec-inicio" class="sec active">
+      <div id="install-banner" onclick="installApp()">
+        <div class="ib-icon">📲</div>
+        <div class="ib-text">
+          <div class="ib-title">Instalar XQUENDA</div>
+          <div class="ib-sub">Agrega la app a tu pantalla de inicio</div>
+        </div>
+        <button class="ib-btn" onclick="event.stopPropagation();installApp()">Instalar</button>
+      </div>
+      <div id="welcome-view">
+        <div class="welcome-art">
+          <div class="wl-logo">XQUENDA</div>
+          <div class="wl-sub">Monitor de presión arterial</div>
+        </div>
+        <div class="card" style="text-align:center">
+          <div style="font-size:36px;margin-bottom:10px">❤️</div>
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:6px">Crea tu primer paciente</div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.5">Registra los datos del paciente<br>para comenzar el monitoreo.</div>
+          <button class="btn btn-jade" onclick="openSh('sh-npat')">+ Nuevo paciente</button>
+        </div>
+      </div>
+      <div id="main-view" style="display:none">
+        <div id="profile-card-wrap"></div>
+        <div class="metrics" id="main-metrics"></div>
+        <div class="card">
+          <div class="card-title">Última toma</div>
+          <div id="last-toma"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Importar datos</div>
+          <div class="import-zone" onclick="document.getElementById('file-inp').click()">
+            <div class="iz-icon">📂</div>
+            <div class="iz-title">Abrir archivo Excel</div>
+            <div class="iz-sub">.xlsx · Formato XQUENDA</div>
+          </div>
+          <input type="file" id="file-inp" accept=".xlsx,.xls" onchange="importXL(this)">
+        </div>
+      </div>
+    </div>
+
+    <!-- REGISTRAR -->
+    <div id="sec-registrar" class="sec">
+      <div class="sec-hd">
+        <div class="sec-ttl">Nueva toma</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Valores de presión</div>
+        <div class="frow frow2">
+          <div class="field">
+            <label>Sistólica mmHg</label>
+            <input id="r-s" type="number" inputmode="numeric" min="50" max="300" placeholder="130" oninput="liveClsUpdate()">
+          </div>
+          <div class="field">
+            <label>Diastólica mmHg</label>
+            <input id="r-d" type="number" inputmode="numeric" min="30" max="200" placeholder="85" oninput="liveClsUpdate()">
+          </div>
+        </div>
+        <div class="cls-live" id="cls-live">
+          <span style="font-size:11px;color:var(--text3)">Ingresa los valores para clasificar</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Datos de la toma</div>
+        <div class="frow frow3">
+          <div class="field">
+            <label>Fecha</label>
+            <input id="r-fecha" type="date">
+          </div>
+          <div class="field">
+            <label>Hora</label>
+            <input id="r-hora" type="time">
+          </div>
+          <div class="field">
+            <label>Momento</label>
+            <select id="r-momento">
+              <option value="Mañana">Mañana</option>
+              <option value="Mediodía">Mediodía</option>
+              <option value="Noche">Noche</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+        </div>
+        <div class="frow frow2">
+          <div class="field">
+            <label>Pulso lpm</label>
+            <input id="r-pulso" type="number" inputmode="numeric" min="30" max="250" placeholder="72">
+          </div>
+          <div class="field">
+            <label>Notas</label>
+            <input id="r-notas" type="text" placeholder="En reposo…" maxlength="60">
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-jade pulse-btn" onclick="saveReg()">❤ Guardar toma</button>
+    </div>
+
+    <!-- HISTORIAL -->
+    <div id="sec-historial" class="sec">
+      <div class="sec-hd">
+        <div class="sec-ttl">Historial</div>
+        <div class="sec-cnt" id="hist-cnt">—</div>
+      </div>
+      <div class="card" id="hist-list"></div>
+    </div>
+
+    <!-- GRÁFICAS -->
+    <div id="sec-graficas" class="sec">
+      <div class="sec-hd"><div class="sec-ttl">Análisis</div></div>
+      <div class="card">
+        <div class="card-title">Evolución diaria</div>
+        <div class="legend">
+          <span><span class="lsq" style="background:#00C9A7"></span>Sistólica</span>
+          <span><span class="lsq" style="background:#FF8C42"></span>Diastólica</span>
+          <span><span class="lsq" style="background:#F5C542;height:2px;border-radius:0"></span>Tendencia</span>
+        </div>
+        <div class="cw"><canvas id="ch-main" aria-label="Evolución presión arterial">Presión arterial diaria.</canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Por momento del día</div>
+        <div class="cws"><canvas id="ch-mom" aria-label="Por momento">Por momento del día.</canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Distribución clínica</div>
+        <div class="cws"><canvas id="ch-dist" aria-label="Distribución clínica">Distribución.</canvas></div>
+      </div>
+      <div class="ref-bar">
+        <b>ACC/AHA 2017 —</b> Normal &lt;120/80 · Elevada 120–129 ·
+        <span style="color:var(--orange)">HTA&nbsp;I&nbsp;130–139</span> ·
+        <span style="color:var(--red)">HTA&nbsp;II&nbsp;≥140</span> ·
+        <span style="color:#FF1744;font-weight:700">Crisis&nbsp;≥160</span>
+      </div>
+    </div>
+
+    <!-- AJUSTES -->
+    <div id="sec-ajustes" class="sec">
+      <div class="sec-hd"><div class="sec-ttl">Ajustes</div></div>
+
+      <!-- Instalar -->
+      <div class="card" id="install-card">
+        <div class="card-title">Instalación</div>
+        <p style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:12px">
+          XQUENDA es una Progressive Web App (PWA). Puedes instalarla directamente desde tu navegador.
+        </p>
+        <div id="install-instructions"></div>
+        <button class="btn btn-jade" id="install-btn-aj" style="margin-top:10px;display:none" onclick="installApp()">📲 Instalar ahora</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Pacientes</div>
+        <div id="aj-pats-list"></div>
+        <button class="btn btn-out" style="margin-top:8px" onclick="openSh('sh-npat')">+ Nuevo paciente</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Datos</div>
+        <div class="btn-row" style="flex-direction:column;gap:8px">
+          <button class="btn btn-out" onclick="exportCSV()">⬇ Exportar CSV</button>
+          <button class="btn btn-red" onclick="confirmDel()">🗑 Borrar tomas del paciente</button>
+        </div>
+      </div>
+
+      <div style="text-align:center;padding:16px 0;font-size:10px;color:var(--text3)">
+        XQUENDA v2.0 · Monitor de presión arterial<br>
+        Para uso médico de apoyo
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /app -->
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- iOS hint -->
+<div id="ios-hint">
+  <button id="ios-close" onclick="document.getElementById('ios-hint').style.display='none'">✕</button>
+  <b>Instalar XQUENDA en iPhone:</b><br>
+  Toca el botón compartir <b>↑</b> de Safari, luego<br>
+  <b>"Agregar a pantalla de inicio"</b>
+</div>
+
+<!-- SHEET: Pacientes -->
+<div class="overlay" id="ov-sh-pats" onclick="if(event.target===this)closeSh('sh-pats','ov-sh-pats')">
+  <div class="sheet" id="sh-pats">
+    <div class="sh-handle"></div>
+    <div class="sh-title">Pacientes</div>
+    <div id="sh-pats-list"></div>
+    <button class="btn btn-jade" style="margin-top:10px" onclick="closeSh('sh-pats','ov-sh-pats');openSh('sh-npat')">+ Nuevo paciente</button>
+  </div>
+</div>
+
+<!-- SHEET: Nuevo / editar paciente -->
+<div class="overlay" id="ov-sh-npat" onclick="if(event.target===this)closeSh('sh-npat','ov-sh-npat')">
+  <div class="sheet" id="sh-npat">
+    <div class="sh-handle"></div>
+    <div class="sh-title" id="sh-npat-ttl">Nuevo paciente</div>
+    <div class="frow frow1 " style="margin-bottom:9px">
+      <div class="field"><label>Nombre completo *</label><input id="mp-nom" type="text" placeholder="Juan García López" autocomplete="name"></div>
+    </div>
+    <div class="frow frow2">
+      <div class="field"><label>Edad</label><input id="mp-edad" type="number" inputmode="numeric" min="1" max="120" placeholder="Años"></div>
+      <div class="field"><label>Sexo</label>
+        <select id="mp-sexo"><option value="">—</option><option>Masculino</option><option>Femenino</option><option>Otro</option></select>
+      </div>
+    </div>
+    <div class="frow frow2">
+      <div class="field"><label>Peso kg</label><input id="mp-peso" type="number" inputmode="decimal" step="0.1" placeholder="75.5"></div>
+      <div class="field"><label>Estatura cm</label><input id="mp-est" type="number" inputmode="numeric" placeholder="170"></div>
+    </div>
+    <div class="frow frow1" style="margin-bottom:14px">
+      <div class="field"><label>Medicamentos / obs.</label><input id="mp-obs" type="text" placeholder="Losartan 50mg…" maxlength="80"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-out" onclick="closeSh('sh-npat','ov-sh-npat')">Cancelar</button>
+      <button class="btn btn-jade" onclick="savePat()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: Confirmar -->
+<div class="overlay" id="ov-sh-conf" onclick="if(event.target===this)closeSh('sh-conf','ov-sh-conf')">
+  <div class="sheet" id="sh-conf">
+    <div class="sh-handle"></div>
+    <div class="sh-title">⚠ Confirmar</div>
+    <p id="conf-msg" style="font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.5"></p>
+    <div class="btn-row">
+      <button class="btn btn-out" onclick="closeSh('sh-conf','ov-sh-conf')">Cancelar</button>
+      <button class="btn btn-red" id="conf-ok">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// STORAGE
+// ═══════════════════════════════════════════════
+const LS={
+  get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},
+  set:(k,v)=>localStorage.setItem(k,JSON.stringify(v)),
+  del:k=>localStorage.removeItem(k),
+};
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let pacs     = LS.get('xq2_pacs') || [];
+let curId    = LS.get('xq2_cur')  || null;
+let editPId  = null;
+let deferredInstall = null;
+let cMain=null, cMom=null, cDist=null;
+
+// ═══════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════
+const avg = a => { const v=a.filter(x=>x!=null); return v.length?Math.round(v.reduce((s,n)=>s+n)/v.length):null; };
+const ini = n => n.trim().split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const fmt = f => { if(!f)return'—'; const[y,m,d]=f.split('-'); return`${d}/${m}/${y.slice(2)}`; };
+
+function now(){ const d=new Date(); return{fecha:d.toISOString().slice(0,10),hora:d.toTimeString().slice(0,5)}; }
+
+function cls(s,d){
+  if(s>=160||d>=100) return{lbl:'Crisis', key:'crisis', col:'#FF1744', dot:'#FF1744'};
+  if(s>=140||d>=90)  return{lbl:'HTA II', key:'ha2',   col:'#FF5252', dot:'#FF5252'};
+  if(s>=130||d>=80)  return{lbl:'HTA I',  key:'ha1',   col:'#FF8C42', dot:'#FF8C42'};
+  if(s>=120&&d<80)   return{lbl:'Elevada',key:'elev',  col:'#F5C542', dot:'#F5C542'};
+  return{lbl:'Normal',key:'normal',col:'#00C9A7',dot:'#00C9A7'};
+}
+
+function toast(msg,err=false,ms=2600){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast'+(err?' err':'');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),ms);
+}
+
+function linTrend(d){
+  const v=d.map((x,i)=>({x,i})).filter(p=>p.x!=null);
+  if(v.length<2) return d.map(x=>x||0);
+  const n=v.length,mx=v.reduce((s,p)=>s+p.i,0)/n,my=v.reduce((s,p)=>s+p.x,0)/n;
+  const num=v.reduce((s,p)=>s+(p.i-mx)*(p.x-my),0), den=v.reduce((s,p)=>s+(p.i-mx)**2,0)||1;
+  const m=num/den,b=my-m*mx;
+  return d.map((_,i)=>Math.round(m*i+b));
+}
+
+// ═══════════════════════════════════════════════
+// SHEETS
+// ═══════════════════════════════════════════════
+function openSh(id){
+  document.getElementById('ov-'+id).classList.add('show');
+  if(id==='sh-pats') renderShPats();
+  if(id==='sh-npat'&&!editPId){ ['nom','edad','sexo','peso','est','obs'].forEach(f=>document.getElementById('mp-'+f).value=''); document.getElementById('sh-npat-ttl').textContent='Nuevo paciente'; }
+}
+function closeSh(id,ovId){ document.getElementById(ovId).classList.remove('show'); }
+
+// ═══════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════
+function goTab(name,btn){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('sec-'+name).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(name==='registrar') initReg();
+  if(name==='historial') renderHist();
+  if(name==='graficas')  renderCharts();
+  if(name==='ajustes')   renderAjustes();
+  if(name==='inicio')    renderInicio();
+}
+
+// ═══════════════════════════════════════════════
+// PATIENTS
+// ═══════════════════════════════════════════════
+function getPac(id){ return pacs.find(p=>p.id===id); }
+function getRegs(id){ return LS.get('xq2_r_'+id)||[]; }
+function setRegs(id,r){ LS.set('xq2_r_'+id,r); }
+
+function updateChip(){
+  const p=getPac(curId);
+  document.getElementById('pc-av').textContent=p?ini(p.nombre):'?';
+  document.getElementById('pc-name').textContent=p?p.nombre.split(' ')[0]:'Paciente';
+}
+
+function renderShPats(){
+  const el=document.getElementById('sh-pats-list');
+  if(!pacs.length){ el.innerHTML='<div class="empty"><div class="empty-ic">👤</div><p>Sin pacientes.</p></div>'; return; }
+  el.innerHTML=pacs.map(p=>`
+    <div class="pat-item ${p.id===curId?'cur-pat':''}" onclick="selPac('${p.id}')">
+      <div class="pat-av">${ini(p.nombre)}</div>
+      <div class="pat-info">
+        <div class="pat-name">${p.nombre}</div>
+        <div class="pat-sub">${p.edad?p.edad+' años':''} ${p.sexo?'· '+p.sexo:''}</div>
+      </div>
+      <span class="pat-cnt">${getRegs(p.id).length}</span>
+      <button class="hist-del" onclick="event.stopPropagation();doEditPac('${p.id}')">✏️</button>
+    </div>`).join('');
+}
+
+function selPac(id){
+  curId=id; LS.set('xq2_cur',id);
+  closeSh('sh-pats','ov-sh-pats');
+  updateChip(); renderInicio();
+}
+
+function doEditPac(id){
+  editPId=id; const p=getPac(id);
+  document.getElementById('sh-npat-ttl').textContent='Editar paciente';
+  ['nom','edad','sexo','peso','est','obs'].forEach(f=>{ const k=f==='nom'?'nombre':f==='est'?'estatura':f; document.getElementById('mp-'+f).value=p[k]||''; });
+  closeSh('sh-pats','ov-sh-pats');
+  openSh('sh-npat');
+}
+
+function savePat(){
+  const nombre=document.getElementById('mp-nom').value.trim();
+  if(!nombre){ toast('Ingresa el nombre del paciente',true); return; }
+  const data={ nombre, edad:document.getElementById('mp-edad').value, sexo:document.getElementById('mp-sexo').value, peso:document.getElementById('mp-peso').value, estatura:document.getElementById('mp-est').value, obs:document.getElementById('mp-obs').value };
+  if(editPId){ pacs=pacs.map(p=>p.id===editPId?{...p,...data}:p); toast('Paciente actualizado ✓'); }
+  else { data.id='p'+Date.now(); pacs.push(data); curId=data.id; LS.set('xq2_cur',curId); toast('Paciente creado ✓'); }
+  LS.set('xq2_pacs',pacs); editPId=null;
+  closeSh('sh-npat','ov-sh-npat');
+  updateChip(); renderInicio();
+}
+
+// ═══════════════════════════════════════════════
+// INICIO
+// ═══════════════════════════════════════════════
+function renderInicio(){
+  const hasPac = pacs.length>0 && curId && getPac(curId);
+  document.getElementById('welcome-view').style.display = hasPac?'none':'block';
+  document.getElementById('main-view').style.display   = hasPac?'block':'none';
+  if(!hasPac) return;
+  const p=getPac(curId), regs=getRegs(curId);
+  const imc=p.peso&&p.estatura?(p.peso/((p.estatura/100)**2)).toFixed(1):'—';
+
+  document.getElementById('profile-card-wrap').innerHTML=`
+    <div class="profile-card">
+      <div class="pc-big-av">${ini(p.nombre)}</div>
+      <div class="pc-big-info">
+        <div class="pc-big-name">${p.nombre}</div>
+        <div class="pc-big-sub">${[p.edad&&p.edad+' años',p.sexo,p.peso&&p.peso+' kg',imc!=='—'&&'IMC '+imc].filter(Boolean).join(' · ')}</div>
+        ${p.obs?`<div class="pc-big-obs">${p.obs}</div>`:''}
+      </div>
+      <div class="pc-big-cnt"><div class="pc-big-n">${regs.length}</div><div class="pc-big-nl">tomas</div></div>
+    </div>`;
+
+  const allS=regs.map(r=>r.s), allD=regs.map(r=>r.d);
+  const gS=avg(allS), gD=avg(allD);
+  const hiN=allS.filter(v=>v>=140).length, tot=allS.length;
+  const pp=gS&&gD?gS-gD:null;
+  const cS=gS?cls(gS,gD||0):null;
+
+  document.getElementById('main-metrics').innerHTML=[
+    {l:'Sistólica prom.',v:gS?gS+'<span class="m-unit"> mmHg</span>':'—',bd:cS?cS.lbl:'—',bc:gS>=140?'b-hi':gS>=130?'b-warn':'b-ok'},
+    {l:'Diastólica prom.',v:gD?gD+'<span class="m-unit"> mmHg</span>':'—',bd:gD>=90?'Elevada':'Controlada',bc:gD>=90?'b-warn':'b-ok'},
+    {l:'Lecturas ≥140',v:`${hiN}<span class="m-unit"> / ${tot}</span>`,bd:hiN>tot*.35?'Frecuente':'Ocasional',bc:hiN>tot*.35?'b-hi':'b-warn'},
+    {l:'Presión pulso',v:pp?pp+'<span class="m-unit"> mmHg</span>':'—',bd:pp>50?'Elevada':'Normal',bc:pp>50?'b-warn':'b-ok'},
+  ].map(m=>`<div class="metric"><div class="m-val">${m.v}</div><div class="m-lbl">${m.l}</div><span class="m-badge ${m.bc}">${m.bd}</span></div>`).join('');
+
+  const el=document.getElementById('last-toma');
+  if(!regs.length){ el.innerHTML='<div style="font-size:12px;color:var(--text3);text-align:center;padding:8px 0">Sin tomas registradas</div>'; return; }
+  const last=[...regs].reverse()[0], c=cls(last.s,last.d);
+  el.innerHTML=`<div class="last-card">
+    <div class="last-badge">
+      <div class="last-badge-lbl" style="color:${c.col}">${c.lbl}</div>
+      <div class="last-badge-dot" style="background:${c.dot}"></div>
+    </div>
+    <div>
+      <div class="last-val">${last.s}/${last.d}<span class="last-unit"> mmHg</span></div>
+      <div class="last-sub">${fmt(last.fecha)} · ${last.hora} · ${last.momento}</div>
+      ${last.pulso?`<div class="last-sub2">Pulso: ${last.pulso} lpm</div>`:''}
+      ${last.notas?`<div class="last-sub2">${last.notas}</div>`:''}
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════
+// REGISTRAR
+// ═══════════════════════════════════════════════
+function initReg(){
+  const n=now(); document.getElementById('r-fecha').value=n.fecha; document.getElementById('r-hora').value=n.hora;
+  const h=parseInt(n.hora); document.getElementById('r-momento').value=h<12?'Mañana':h<18?'Mediodía':'Noche';
+}
+
+function liveClsUpdate(){
+  const s=parseInt(document.getElementById('r-s').value), d=parseInt(document.getElementById('r-d').value);
+  const el=document.getElementById('cls-live');
+  if(!s||!d){ el.className='cls-live'; el.innerHTML='<span style="font-size:11px;color:var(--text3)">Ingresa los valores para clasificar</span>'; return; }
+  const c=cls(s,d);
+  el.className=`cls-live ${c.key}`;
+  el.innerHTML=`<div class="cls-dot" style="background:${c.dot}"></div><div><div class="cls-label" style="color:${c.col}">${c.lbl}</div><div class="cls-hint">${s}/${d} mmHg · PP: ${s-d} mmHg</div></div>`;
+}
+
+function saveReg(){
+  if(!curId){ toast('Selecciona un paciente primero',true); return; }
+  const s=parseInt(document.getElementById('r-s').value), d=parseInt(document.getElementById('r-d').value);
+  if(!s||!d||s<50||d<30){ toast('Ingresa valores válidos',true); return; }
+  let regs=getRegs(curId);
+  regs.push({id:Date.now(),fecha:document.getElementById('r-fecha').value,hora:document.getElementById('r-hora').value,momento:document.getElementById('r-momento').value,s,d,pulso:document.getElementById('r-pulso').value||null,notas:document.getElementById('r-notas').value||''});
+  regs.sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora.localeCompare(b.hora));
+  setRegs(curId,regs);
+  ['r-s','r-d','r-pulso','r-notas'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('cls-live').className='cls-live';
+  document.getElementById('cls-live').innerHTML='<span style="font-size:11px;color:var(--text3)">Ingresa los valores para clasificar</span>';
+  toast('❤ Toma guardada');
+  renderInicio();
+}
+
+// ═══════════════════════════════════════════════
+// HISTORIAL
+// ═══════════════════════════════════════════════
+function renderHist(){
+  const el=document.getElementById('hist-list'), cnt=document.getElementById('hist-cnt');
+  if(!curId){ el.innerHTML='<div class="empty"><div class="empty-ic">📋</div><p>Selecciona un paciente.</p></div>'; return; }
+  const regs=[...getRegs(curId)].reverse();
+  cnt.textContent=regs.length+' tomas';
+  if(!regs.length){ el.innerHTML='<div class="empty"><div class="empty-ic">📋</div><p>Sin tomas.<br>Ve a Registrar para agregar.</p></div>'; return; }
+  el.innerHTML=regs.map(r=>{
+    const c=cls(r.s,r.d);
+    return `<div class="hist-item">
+      <div class="hist-badge hb-${c.key}">${c.lbl}</div>
+      <div class="hist-body">
+        <div class="hist-val">${r.s}/${r.d} <span style="font-size:11px;color:var(--text2);font-weight:400">mmHg</span></div>
+        <div class="hist-sub">${r.momento}${r.pulso?' · '+r.pulso+' lpm':''}${r.notas?' · '+r.notas:''}</div>
+      </div>
+      <div class="hist-meta">
+        <div class="hist-date">${fmt(r.fecha)}</div>
+        <div class="hist-time">${r.hora}</div>
+      </div>
+      <button class="hist-del" onclick="delReg(${r.id})" aria-label="Eliminar">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function delReg(id){
+  showConf('¿Eliminar esta toma? Esta acción no se puede deshacer.',()=>{
+    setRegs(curId,getRegs(curId).filter(r=>r.id!==id));
+    renderHist(); renderInicio(); toast('Toma eliminada');
+  });
+}
+
+// ═══════════════════════════════════════════════
+// GRÁFICAS
+// ═══════════════════════════════════════════════
+function renderCharts(){
+  if(!curId) return;
+  const regs=getRegs(curId);
+  if(!regs.length) return;
+  const dias={};
+  regs.forEach(r=>{ if(!dias[r.fecha])dias[r.fecha]={s:[],d:[]}; dias[r.fecha].s.push(r.s); dias[r.fecha].d.push(r.d); });
+  const fechas=Object.keys(dias).sort();
+  const lbls=fechas.map(f=>f.slice(5));
+  const aS=fechas.map(f=>avg(dias[f].s)), aD=fechas.map(f=>avg(dias[f].d));
+  const trend=linTrend(aS);
+  const allS=regs.map(r=>r.s);
+  const mS=regs.filter(r=>r.momento==='Mañana').map(r=>r.s);
+  const mdS=regs.filter(r=>r.momento==='Mediodía').map(r=>r.s);
+  const nS=regs.filter(r=>r.momento==='Noche').map(r=>r.s);
+
+  const base={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}};
+  const tick={color:'#8899BB',font:{size:8}};
+  const grid={color:'rgba(255,255,255,0.04)'};
+  const ann={zN:{type:'box',yMin:0,yMax:120,backgroundColor:'rgba(0,201,167,0.05)',borderColor:'rgba(0,201,167,0.18)',borderWidth:1},z2:{type:'box',yMin:140,yMax:220,backgroundColor:'rgba(255,82,82,0.05)',borderColor:'rgba(255,82,82,0.18)',borderWidth:1},lR:{type:'line',yMin:140,yMax:140,borderColor:'rgba(255,82,82,0.4)',borderWidth:1,borderDash:[4,3],label:{content:'140',display:true,position:'end',font:{size:8},color:'#FF5252',backgroundColor:'transparent'}}};
+
+  if(cMain) cMain.destroy();
+  cMain=new Chart(document.getElementById('ch-main'),{type:'bar',data:{labels:lbls,datasets:[
+    {label:'S',data:aS,backgroundColor:'rgba(0,201,167,0.68)',borderRadius:4,order:2},
+    {label:'D',data:aD,backgroundColor:'rgba(255,140,66,0.68)',borderRadius:4,order:2},
+    {label:'T',data:trend,type:'line',borderColor:'#F5C542',pointRadius:0,fill:false,tension:0,order:1,borderWidth:2,borderDash:[5,3]},
+  ]},options:{...base,scales:{y:{min:55,max:Math.max(170,...allS)+10,ticks:{...tick,callback:v=>v+''},grid},x:{ticks:{...tick,autoSkip:true,maxTicksLimit:8},grid:{display:false}}},plugins:{legend:{display:false},annotation:{annotations:ann},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y+' mmHg'}}}}});
+
+  if(cMom) cMom.destroy();
+  cMom=new Chart(document.getElementById('ch-mom'),{type:'bar',data:{labels:['Mañana','Mediodía','Noche'],datasets:[{data:[avg(mS),avg(mdS),avg(nS)],backgroundColor:['rgba(0,201,167,0.7)','rgba(245,197,66,0.7)','rgba(83,74,183,0.7)'],borderRadius:8}]},options:{...base,scales:{y:{min:90,max:Math.max(160,...allS)+10,ticks:{...tick,callback:v=>v+''},grid},x:{ticks:{...tick},grid:{display:false}}},plugins:{legend:{display:false},annotation:{annotations:{lR:{type:'line',yMin:140,yMax:140,borderColor:'rgba(255,82,82,0.4)',borderWidth:1,borderDash:[4,3]}}},tooltip:{callbacks:{label:c=>'Prom: '+c.parsed.y+' mmHg'}}}}});
+
+  const nN=allS.filter(v=>v<120).length, eN=allS.filter(v=>v>=120&&v<130).length, h1=allS.filter(v=>v>=130&&v<140).length, h2=allS.filter(v=>v>=140&&v<160).length, cr=allS.filter(v=>v>=160).length;
+  if(cDist) cDist.destroy();
+  cDist=new Chart(document.getElementById('ch-dist'),{type:'doughnut',data:{labels:['Normal','Elevada','HTA I','HTA II','Crisis'],datasets:[{data:[nN,eN,h1,h2,cr],backgroundColor:['#00C9A7','#F5C542','#FF8C42','#FF5252','#C62828'],borderWidth:0,borderRadius:4}]},options:{...base,cutout:'60%',plugins:{legend:{display:true,position:'bottom',labels:{font:{size:10},color:'#8899BB',boxWidth:10,padding:10,usePointStyle:true}},tooltip:{callbacks:{label:c=>c.label+': '+c.parsed+' lecturas'}}}}});
+}
+
+// ═══════════════════════════════════════════════
+// AJUSTES
+// ═══════════════════════════════════════════════
+function renderAjustes(){
+  // Instrucciones de instalación
+  const ua=navigator.userAgent.toLowerCase();
+  const isIOS=/iphone|ipad|ipod/.test(ua);
+  const isAndroid=/android/.test(ua);
+  const instrEl=document.getElementById('install-instructions');
+  const btnAj=document.getElementById('install-btn-aj');
+
+  if(isIOS){
+    instrEl.innerHTML=`<div style="background:var(--bg3);border-radius:10px;padding:12px;font-size:12px;color:var(--text2);line-height:1.7">
+      <div style="margin-bottom:4px"><b style="color:var(--jade)">En iPhone / iPad (Safari):</b></div>
+      1. Toca el botón <b>Compartir ↑</b> en la barra de Safari<br>
+      2. Desplázate y toca <b>"Agregar a pantalla de inicio"</b><br>
+      3. Confirma con <b>"Agregar"</b>
+    </div>`;
+    setTimeout(()=>{ if(!window.navigator.standalone){ document.getElementById('ios-hint').style.display='block'; setTimeout(()=>document.getElementById('ios-hint').style.display='none',8000); } },800);
+  } else if(deferredInstall){
+    instrEl.innerHTML=`<p style="font-size:12px;color:var(--text2);line-height:1.5">Toca el botón para instalar XQUENDA en tu dispositivo Android.</p>`;
+    btnAj.style.display='flex';
+  } else {
+    instrEl.innerHTML=`<div style="background:var(--bg3);border-radius:10px;padding:12px;font-size:12px;color:var(--text2);line-height:1.7">
+      <div style="margin-bottom:4px"><b style="color:var(--jade)">En Android (Chrome):</b></div>
+      1. Toca el menú <b>⋮</b> arriba a la derecha<br>
+      2. Toca <b>"Instalar aplicación"</b> o <b>"Agregar a pantalla de inicio"</b><br><br>
+      <div style="margin-bottom:4px"><b style="color:var(--jade)">En iPhone / iPad (Safari):</b></div>
+      1. Toca el botón <b>Compartir ↑</b><br>
+      2. Toca <b>"Agregar a pantalla de inicio"</b>
+    </div>`;
+  }
+
+  // Lista de pacientes
+  const el=document.getElementById('aj-pats-list');
+  if(!pacs.length){ el.innerHTML='<div style="font-size:12px;color:var(--text3);padding:8px 0">Sin pacientes registrados.</div>'; return; }
+  el.innerHTML=pacs.map(p=>`
+    <div class="pat-item ${p.id===curId?'cur-pat':''}">
+      <div class="pat-av" style="width:34px;height:34px;font-size:11px">${ini(p.nombre)}</div>
+      <div class="pat-info"><div class="pat-name" style="font-size:13px">${p.nombre}</div><div class="pat-sub">${getRegs(p.id).length} tomas</div></div>
+      <button class="btn btn-red btn-sm" onclick="confirmDelPac('${p.id}')">Eliminar</button>
+    </div>`).join('');
+}
+
+function confirmDelPac(id){
+  const p=getPac(id);
+  showConf(`¿Eliminar a ${p.nombre} y todos sus registros? Esta acción no se puede deshacer.`,()=>{
+    LS.del('xq2_r_'+id); pacs=pacs.filter(p=>p.id!==id); LS.set('xq2_pacs',pacs);
+    if(curId===id){ curId=pacs[0]?.id||null; LS.set('xq2_cur',curId); }
+    updateChip(); renderAjustes(); renderInicio(); toast('Paciente eliminado');
+  });
+}
+
+function confirmDel(){
+  if(!curId){ toast('Selecciona un paciente primero',true); return; }
+  const p=getPac(curId);
+  showConf(`¿Borrar todas las tomas de ${p.nombre}? Esta acción no se puede deshacer.`,()=>{
+    setRegs(curId,[]); renderInicio(); renderHist(); toast('Tomas eliminadas');
+  });
+}
+
+function showConf(msg,fn){
+  document.getElementById('conf-msg').textContent=msg;
+  document.getElementById('conf-ok').onclick=()=>{ fn(); closeSh('sh-conf','ov-sh-conf'); };
+  openSh('sh-conf');
+}
+
+// ═══════════════════════════════════════════════
+// IMPORT EXCEL
+// ═══════════════════════════════════════════════
+function dateToISO(val){
+  if(!val&&val!==0) return null;
+  if(typeof val==='number'){ const d=new Date(Math.round((val-25569)*86400*1000)); return isNaN(d)?null:d.toISOString().slice(0,10); }
+  if(val instanceof Date){ return isNaN(val)?null:val.toISOString().slice(0,10); }
+  const s=String(val).trim();
+  let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return`${m[1]}-${m[2]}-${m[3]}`;
+  m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(m) return`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  return null;
+}
+
+function importXL(input){
+  if(!curId){ toast('Selecciona un paciente primero',true); input.value=''; return; }
+  const file=input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'binary',cellDates:true,raw:true});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const data=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+      let imported=0, regs=getRegs(curId);
+      const existing=new Set(regs.map(r=>r.fecha+'_'+r.momento));
+
+      // Detectar fila de fechas
+      let dateRowIdx=-1;
+      for(let ri=0;ri<Math.min(data.length,8);ri++){
+        const row=data[ri]||[];
+        const dateCount=row.filter(c=>{ const iso=dateToISO(c); return iso&&iso>='2000-01-01'; }).length;
+        if(dateCount>=2){ dateRowIdx=ri; break; }
+      }
+
+      if(dateRowIdx>=0){
+        // Formato XQUENDA: fechas en fila, momentos en filas siguientes
+        const dateRow=data[dateRowIdx]||[];
+        const colFechas=[];
+        for(let ci=0;ci<dateRow.length;ci++){
+          const iso=dateToISO(dateRow[ci]);
+          if(iso&&iso>='2000-01-01') colFechas.push({col:ci,fecha:iso});
+        }
+        // Detectar filas de momentos
+        const mMap={mañana:0,manana:0,mediodia:1,'medio dia':1,medio:1,noche:2};
+        const mRows=[null,null,null];
+        for(let ri=dateRowIdx+1;ri<data.length;ri++){
+          const lbl=String(data[ri]?.[0]||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+          for(const[k,mi] of Object.entries(mMap)) if(lbl.startsWith(k)&&mRows[mi]===null) mRows[mi]=ri;
+        }
+        const mNames=['Mañana','Mediodía','Noche'], mHoras=['08:00','13:00','21:00'];
+        colFechas.forEach(({col,fecha})=>{
+          mRows.forEach((rowIdx,mi)=>{
+            if(rowIdx===null) return;
+            const row=data[rowIdx]||[];
+            const s=parseInt(row[col]), d=parseInt(row[col+1]);
+            if(!isNaN(s)&&!isNaN(d)&&s>=50&&s<=300&&d>=30&&d<=200){
+              const key=fecha+'_'+mNames[mi];
+              if(!existing.has(key)){ regs.push({id:Date.now()+imported,fecha,hora:mHoras[mi],momento:mNames[mi],s,d,pulso:null,notas:'Excel'}); existing.add(key); imported++; }
+            }
+          });
+        });
+      } else {
+        // Formato tabular simple
+        for(let ri=1;ri<data.length;ri++){
+          const row=data[ri]||[]; if(row.length<3) continue;
+          const fecha=dateToISO(row[0]); if(!fecha) continue;
+          const s=parseInt(row[1]), d=parseInt(row[2]);
+          if(!s||!d||s<50||d<30) continue;
+          const key=fecha+'_Mañana';
+          if(!existing.has(key)){ regs.push({id:Date.now()+imported,fecha,hora:'08:00',momento:'Mañana',s,d,pulso:null,notas:'Excel'}); existing.add(key); imported++; }
+        }
+      }
+      regs.sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora.localeCompare(b.hora));
+      setRegs(curId,regs); renderInicio();
+      toast(imported>0?`✅ ${imported} registros importados`:'Sin datos nuevos',imported===0,3500);
+    } catch(err){ toast('Error al leer el archivo: '+err.message,true,4000); }
+    input.value='';
+  };
+  reader.readAsBinaryString(file);
+}
+
+// ═══════════════════════════════════════════════
+// EXPORT CSV
+// ═══════════════════════════════════════════════
+function exportCSV(){
+  if(!curId){ toast('Selecciona un paciente primero',true); return; }
+  const regs=getRegs(curId); if(!regs.length){ toast('Sin datos',true); return; }
+  const p=getPac(curId);
+  let csv='Fecha,Hora,Momento,Sistolica,Diastolica,PP,Pulso,Clasificacion,Notas\n';
+  regs.forEach(r=>{ const c=cls(r.s,r.d); csv+=`${r.fecha},${r.hora},${r.momento},${r.s},${r.d},${r.s-r.d},${r.pulso||''},${c.lbl},"${r.notas||''}"\n`; });
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='xquenda_'+p.nombre.replace(/\s+/g,'_')+'.csv'; a.click();
+  URL.revokeObjectURL(url); toast('CSV descargado ✓');
+}
+
+// ═══════════════════════════════════════════════
+// PWA INSTALL
+// ═══════════════════════════════════════════════
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); deferredInstall=e;
+  document.getElementById('install-banner').classList.add('visible');
+});
+
+window.addEventListener('appinstalled',()=>{
+  deferredInstall=null;
+  document.getElementById('install-banner').classList.remove('visible');
+  toast('✅ XQUENDA instalada correctamente');
+});
+
+function installApp(){
+  if(deferredInstall){ deferredInstall.prompt(); deferredInstall.userChoice.then(r=>{ if(r.outcome==='accepted') deferredInstall=null; }); }
+  else { const ua=navigator.userAgent.toLowerCase(); if(/iphone|ipad/.test(ua)){ document.getElementById('ios-hint').style.display='block'; setTimeout(()=>document.getElementById('ios-hint').style.display='none',9000); } else { toast('Usa el menú del navegador → "Agregar a pantalla de inicio"',false,4000); } }
+}
+
+// ═══════════════════════════════════════════════
+// SERVICE WORKER
+// ═══════════════════════════════════════════════
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW:',e));
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded',()=>{
+  if(curId&&!getPac(curId)){ curId=pacs[0]?.id||null; LS.set('xq2_cur',curId); }
+  updateChip(); renderInicio(); initReg();
+  // Prevenir zoom en doble tap iOS
+  let lastTap=0;
+  document.addEventListener('touchend',e=>{ const now=Date.now(); if(now-lastTap<300){ e.preventDefault(); } lastTap=now; },{passive:false});
+});
+</script>
+</body>
+</html>
